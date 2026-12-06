@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+# Refuse to silently attach another Orca folder/worktree to the one exported project.
+case "${1:-}" in --version|-v|-V|--help|-h) ;; *)
+  [ "$(pwd -P)" = /srv/claude-box/projects/demo ] || {
+    echo "Open the registered remote folder /srv/claude-box/projects/demo first." >&2
+    exit 2
+  } ;;
+esac
+exec /usr/bin/sudo -n -H -u cb-agent -- /usr/local/lib/claude-box/sandbox claude "$@"

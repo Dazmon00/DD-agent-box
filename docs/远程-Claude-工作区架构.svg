@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1540" height="1010" viewBox="0 0 1540 1010" role="img" aria-labelledby="title description">
+  <title id="title">远程 Claude 工作区架构</title>
+  <desc id="description">Mac 上的 Orca 通过 SSH 本地端口转发连接 VPS 上的 Orca 服务。Orca 以固定入口在 Bubblewrap 沙箱运行 Claude。Claude 编辑的项目由 Mac 定时通过受限的只读 rsync 拉取。图中列出凭据、网络和文件同步边界。</desc>
+  <defs>
+    <style>
+      text { font-family: "PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif; fill: #192e3e; }
+      .title { font-size: 45px; font-weight: 700; }
+      .sub { font-size: 21px; fill: #466071; }
+      .zone { font-size: 30px; font-weight: 650; }
+      .h { font-size: 23px; font-weight: 650; }
+      .body { font-size: 18px; }
+      .sm { font-size: 16px; fill: #49616f; }
+      .xs { font-size: 14px; fill: #536b76; }
+      .code { font-family: "SFMono-Regular",Menlo,Consolas,monospace; font-size: 16px; }
+      .blue { fill: #215eaa; }
+      .green { fill: #08715e; }
+      .ochre { fill: #865414; }
+      .card { fill: #fff; stroke: #bacbd4; stroke-width: 1.5; }
+      .edge-b { fill: none; stroke: #2765ac; stroke-width: 3; }
+      .edge-g { fill: none; stroke: #12816f; stroke-width: 3; }
+    </style>
+    <g id="mac-icon" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="2" y="2" width="21" height="15" rx="2"/><path d="M0 21h25m-18 0 1-4m9 0 1 4"/>
+    </g>
+    <g id="host-icon" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <rect x="1" y="1" width="23" height="9" rx="2"/><rect x="1" y="14" width="23" height="9" rx="2"/>
+      <path d="M6 5.5h.1M6 18.5h.1m6-13h7m-7 13h7"/>
+    </g>
+  </defs>
+
+  <rect width="1540" height="1010" fill="#fcfbf8"/>
+  <rect x="48" y="43" width="5" height="77" rx="2" fill="#2765ac"/>
+  <text x="72" y="78" class="title">远程 Claude 工作区</text>
+  <text x="73" y="116" class="sub">在 Mac 上操作 Orca，在 VPS 沙箱运行 Claude，项目文件自动回到本地。</text>
+  <path d="M1123 70h27" class="edge-b"/>
+  <path d="M1147 65l10 5-10 5z" fill="#2765ac"/>
+  <text x="1168" y="76" class="sm">会话与启动</text>
+  <path d="M1296 70h27" class="edge-g"/>
+  <path d="M1320 65l10 5-10 5z" fill="#12816f"/>
+  <text x="1341" y="76" class="sm">项目文件</text>
+
+  <!-- The two machines own different credentials and different copies of the project. -->
+  <rect x="48" y="158" width="362" height="520" rx="18" fill="#f1f5f8" stroke="#bdccd6" stroke-width="1.5"/>
+  <rect x="610" y="158" width="882" height="520" rx="18" fill="#eef4f3" stroke="#b2c8c2" stroke-width="1.5"/>
+  <use xlink:href="#mac-icon" x="75" y="186" color="#425e70"/>
+  <text x="114" y="208" class="zone">个人电脑</text>
+  <text x="382" y="203" text-anchor="end" class="sm">macOS</text>
+  <use xlink:href="#host-icon" x="637" y="184" color="#3b625c"/>
+  <text x="678" y="208" class="zone">VPS</text>
+  <text x="1464" y="203" text-anchor="end" class="sm">Linux</text>
+
+  <!-- Interactive control path. -->
+  <rect x="74" y="251" width="310" height="127" rx="11" class="card"/>
+  <rect x="74" y="267" width="4" height="32" rx="2" fill="#2765ac"/>
+  <text x="96" y="291" class="h">本地 Orca</text>
+  <text x="96" y="324" class="body">选择远端项目，启动 Claude</text>
+  <text x="96" y="352" class="sm">首次在「远端服务器」中配对</text>
+
+  <rect x="638" y="251" width="304" height="127" rx="11" class="card"/>
+  <rect x="638" y="267" width="4" height="32" rx="2" fill="#2765ac"/>
+  <text x="660" y="291" class="h">Orca 服务端</text>
+  <text x="660" y="325" class="code">orca-ide serve</text>
+  <text x="660" y="352" class="sm">仅监听 127.0.0.1:17668</text>
+  <path d="M393 314H628" class="edge-b"/>
+  <path d="M385 314l12-6v12z M636 314l-12-6v12z" fill="#2765ac"/>
+  <text x="510" y="290" class="body blue" text-anchor="middle">SSH 本地端口转发</text>
+  <text x="510" y="344" class="sm" text-anchor="middle">会话输入与输出</text>
+
+  <text x="94" y="418" class="body">SSH 私钥保存在 Mac</text>
+  <text x="94" y="445" class="sm">关闭 SSH agent 转发</text>
+  <text x="660" y="418" class="body">systemd 托管 · 普通服务账号</text>
+  <text x="660" y="445" class="sm">配对凭据由 Orca 服务账号持有</text>
+
+  <!-- The fixed launcher enters the sandbox before starting Claude. -->
+  <rect x="1040" y="233" width="424" height="248" rx="13" fill="#fff9e9" stroke="#ab8138" stroke-width="2" stroke-dasharray="8 5"/>
+  <text x="1062" y="268" class="h ochre">Claude 进程沙箱</text>
+  <text x="1443" y="265" class="sm ochre" text-anchor="end">Bubblewrap</text>
+  <rect x="1062" y="286" width="380" height="59" rx="8" fill="#fffef9" stroke="#dec899"/>
+  <text x="1080" y="322" class="h">Claude Code CLI</text>
+  <text x="1426" y="320" class="sm" text-anchor="end">普通用户</text>
+  <text x="1063" y="375" class="body">安装 CLI、编辑代码、运行测试</text>
+  <line x1="1062" y1="391" x2="1442" y2="391" stroke="#e1cfa9"/>
+  <text x="1063" y="419" class="code">/workspace</text>
+  <text x="1441" y="419" class="sm" text-anchor="end">当前项目，可读写</text>
+  <text x="1063" y="451" class="code">/home/claude</text>
+  <text x="1441" y="451" class="sm" text-anchor="end">专用 CLI、配置与登录状态</text>
+  <path d="M943 314H1051" class="edge-b"/>
+  <path d="M1060 314l-12-6v12z" fill="#2765ac"/>
+  <text x="990" y="292" class="sm blue" text-anchor="middle">启动</text>
+  <text x="990" y="346" class="code blue" text-anchor="middle" style="font-size:13px">claude-box</text>
+
+  <!-- File flow is right-to-left. The Mac initiates the transfer. -->
+  <rect x="74" y="508" width="310" height="142" rx="11" class="card"/>
+  <rect x="74" y="524" width="4" height="31" rx="2" fill="#12816f"/>
+  <text x="96" y="546" class="h">本地项目副本</text>
+  <text x="96" y="579" class="body">launchd 每 30 秒发起拉取</text>
+  <text x="96" y="615" class="code green">~/Projects/ClaudeRemote/demo/</text>
+
+  <rect x="638" y="508" width="304" height="142" rx="11" class="card"/>
+  <rect x="638" y="524" width="4" height="31" rx="2" fill="#12816f"/>
+  <text x="660" y="546" class="h">只读同步入口</text>
+  <text x="660" y="579" class="code">rrsync -ro</text>
+  <text x="660" y="615" class="sm">专用公钥仅可读取指定项目</text>
+  <rect x="1040" y="535" width="424" height="115" rx="11" class="card"/>
+  <rect x="1040" y="551" width="4" height="31" rx="2" fill="#12816f"/>
+  <text x="1062" y="575" class="h">远端项目目录</text>
+  <text x="1062" y="610" class="code green">/srv/claude-box/projects/demo/</text>
+  <path d="M1252 490V526" class="edge-g"/>
+  <path d="M1252 482l-6 11h12z M1252 534l-6-11h12z" fill="#12816f"/>
+  <text x="1271" y="514" class="sm green">读写挂载</text>
+  <path d="M1039 584H952" class="edge-g"/>
+  <path d="M944 584l12-6v12z" fill="#12816f"/>
+  <text x="990" y="563" class="sm green" text-anchor="middle">读取</text>
+  <path d="M637 584H394" class="edge-g"/>
+  <path d="M385 584l12-6v12z" fill="#12816f"/>
+  <text x="511" y="558" class="body green" text-anchor="middle">rsync over SSH</text>
+  <text x="511" y="616" class="sm" text-anchor="middle">文件从 VPS 回到 Mac</text>
+
+  <!-- Concrete design constraints for implementing the diagram. -->
+  <text x="49" y="737" class="zone" style="font-size:26px">隔离与同步规则</text>
+  <line x1="271" y1="728" x2="1492" y2="728" stroke="#c6d0cf"/>
+  <line x1="524" y1="762" x2="524" y2="899" stroke="#d0d8d6"/>
+  <line x1="1010" y1="762" x2="1010" y2="899" stroke="#d0d8d6"/>
+  <text x="50" y="789" class="h">进程与文件</text>
+  <text x="50" y="824" class="body">独立进程空间，启动时清空继承的环境。</text>
+  <text x="50" y="854" class="body">运行库只读，宿主 SSH 目录及控制套接字不挂入。</text>
+  <text x="50" y="884" class="sm">与 VPS 共享 Linux 内核，内核版本仍可能可见。</text>
+  <text x="551" y="789" class="h">沙箱出网</text>
+  <text x="551" y="824" class="body">独立网络命名空间，仅允许连接出口代理。</text>
+  <text x="551" y="854" class="body">代理按域名放行 Claude API 和所需包源。</text>
+  <text x="551" y="884" class="sm">宿主 nftables 过滤 IPv4 / IPv6，阻断内网及云元数据。</text>
+  <text x="1038" y="789" class="h">本地副本</text>
+  <text x="1038" y="824" class="body">远端为写入端，只同步当前项目或工作树。</text>
+  <text x="1038" y="854" class="body">排除 .git、.env*、node_modules。</text>
+  <text x="1038" y="884" class="sm">忽略越界链接，远端删除后默认保留本地副本。</text>
+
+  <rect x="48" y="928" width="1444" height="53" rx="8" fill="#e9eeed"/>
+  <text x="69" y="961" class="body" style="font-weight:650">验收</text>
+  <text x="132" y="961" class="body">在 Orca 让 Claude 创建 hello.txt，确认 Mac 收到文件，并验证沙箱无法读取宿主标记文件或连接 Orca 管理端口。</text>
+</svg>

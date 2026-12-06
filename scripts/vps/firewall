@@ -1,0 +1,21 @@
+#!/bin/bash
+# Replace only this application's table in one atomic nft transaction.
+set -eu
+uid=$(id -u cb-egress)
+{
+  if nft list table inet claude_box >/dev/null 2>&1; then echo 'delete table inet claude_box'; fi
+  cat <<NFT
+table inet claude_box {
+  chain output {
+    type filter hook output priority 0; policy accept;
+    meta skuid $uid udp dport 53 accept
+    meta skuid $uid tcp dport 53 accept
+    meta skuid $uid fib daddr type local reject
+    meta skuid $uid ip daddr { 0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16, 224.0.0.0/4 } reject
+    meta skuid $uid ip6 daddr { ::/96, ::ffff:0:0/96, 64:ff9b::/96, 64:ff9b:1::/48, 2002::/16, fc00::/7, fe80::/10, ff00::/8 } reject
+    meta skuid $uid tcp dport 443 accept
+    meta skuid $uid reject
+  }
+}
+NFT
+} | nft -f -

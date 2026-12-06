@@ -1,0 +1,38 @@
+#!/bin/bash
+# Installed root-owned. Every user-controlled argument is executed after isolation.
+set -euo pipefail
+[[ $(id -un) == cb-agent ]] || { echo "Run this entry as cb-agent." >&2; exit 1; }
+base=/srv/claude-box
+prefix=/usr/local/lib/claude-box
+case ${1:-} in
+  install) set -- /bin/bash -ec 'f=$(mktemp); curl -fsSL https://claude.ai/install.sh -o "$f"; bash "$f" stable; rm -f "$f"; "$HOME/.local/bin/claude" --version' ;;
+  check) set -- /bin/bash /run/check ;;
+  shell) set -- /bin/bash --noprofile --norc ;;
+  claude) shift; set -- /home/claude/.local/bin/claude "$@" ;;
+  *) echo 'Expected install, check, shell or claude.' >&2; exit 2 ;;
+esac
+exec /usr/bin/env -i /usr/bin/bwrap \
+  --unshare-all --unshare-user --disable-userns --cap-drop ALL --new-session --die-with-parent \
+  --hostname claude-box --ro-bind "$base/rootfs" / --dev /dev --proc /proc \
+  --tmpfs /tmp --tmpfs /run --ro-bind /run/claude-box-egress.sock /run/egress.sock \
+  --ro-bind "$prefix/check" /run/check \
+  --bind "$base/home" /home/claude --bind "$base/projects/demo" /workspace \
+  --setenv HOME /home/claude --setenv USER claude --setenv SHELL /bin/bash \
+  --setenv PATH /home/claude/.local/bin:/usr/local/bin:/usr/bin:/bin \
+  --setenv LANG C.UTF-8 --setenv TERM xterm-256color \
+  --setenv HTTPS_PROXY http://127.0.0.1:3128 --setenv https_proxy http://127.0.0.1:3128 \
+  --setenv HTTP_PROXY http://127.0.0.1:3128 --setenv http_proxy http://127.0.0.1:3128 \
+  --setenv ENABLE_CLAUDEAI_MCP_SERVERS false --setenv DISABLE_TELEMETRY 1 \
+  --chdir /workspace -- /bin/bash -ec '
+    umask 0027
+    /usr/bin/socat TCP4-LISTEN:3128,bind=127.0.0.1,reuseaddr,fork UNIX-CONNECT:/run/egress.sock &
+    for ((i=0; i<50; i++)); do
+      if (: >/dev/tcp/127.0.0.1/3128) 2>/dev/null; then break; fi
+      sleep .05
+    done
+    if [[ -t 0 && -t 1 ]]; then
+      printf -v cmd "%q " "$@"
+      exec /usr/bin/script -qefc "exec $cmd" /dev/null
+    fi
+    exec "$@"
+  ' box "$@"

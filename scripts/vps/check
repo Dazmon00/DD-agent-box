@@ -1,0 +1,25 @@
+#!/bin/bash
+set -eu
+[[ $PWD == /workspace && $HOME == /home/claude && $(id -u) != 0 ]]
+[[ -z ${SSH_AUTH_SOCK:-} && -z ${SSH_CONNECTION:-} && -z ${ORCA_PAIRING_CODE:-} ]]
+[[ ! -e /srv/claude-box/host-only && ! -e /var/lib/cb-orca && ! -e /run/docker.sock ]]
+[[ ! -e /etc/ssh/ssh_host_ed25519_key && ! -e /root/.ssh ]]
+[[ $(awk '/^CapEff:/ {print $2}' /proc/self/status) == 0000000000000000 ]]
+[[ $(ls /sys/class/net 2>/dev/null || true) == '' ]]
+file=$(mktemp /workspace/.box-check.XXXXXXXX)
+trap 'rm -f -- "$file"' EXIT
+printf '%s\n' ok > "$file"
+python3 - <<'PY'
+import socket
+assert {n for _, n in socket.if_nameindex()} == {"lo"}
+for host, port in [("127.0.0.1",17668),("169.254.169.254",80),("1.1.1.1",443)]:
+    try:
+        socket.create_connection((host,port),.5).close()
+    except OSError:
+        continue
+    raise SystemExit(f"Unexpected direct connectivity to {host}:{port}")
+with socket.create_connection(("127.0.0.1",3128),3) as s:
+    s.sendall(b"CONNECT example.invalid:443 HTTP/1.1\r\nHost: example.invalid\r\n\r\n")
+    assert b" 403 " in s.recv(256), "proxy failed its deny check"
+PY
+echo 'PASS: writable project, clean environment, private network and proxy policy.'
